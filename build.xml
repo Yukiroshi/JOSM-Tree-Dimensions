@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="TreeDimensions" default="dist" basedir=".">
+    <property name="src.dir" value="${basedir}/src"/>
+    <property name="lib.dir" value="${basedir}/lib"/>
+    <property name="build.dir" value="${basedir}/build/classes"/>
+    <property name="dist.dir" value="${basedir}/dist"/>
+
+    <property name="josm.mainversion" value="19700"/>
+    <property name="plugin.version" value="0.9"/>
+
+    <target name="clean">
+        <delete dir="${basedir}/build"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <target name="compile">
+        <mkdir dir="${build.dir}"/>
+        <javac srcdir="${src.dir}"
+            destdir="${build.dir}"
+            release="17"
+            includeantruntime="false"
+            encoding="UTF-8">
+            <classpath>
+                <pathelement location="${lib.dir}/josm-tested.jar"/>
+            </classpath>
+        </javac>
+        <copy todir="${build.dir}">
+            <fileset dir="${src.dir}/main/resources" erroronmissingdir="false"/>
+        </copy>
+    </target>
+
+    <target name="dist" depends="compile">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/TreeDimensions.jar"
+            basedir="${build.dir}">
+            <manifest>
+                <attribute name="Plugin-Class"
+                        value="org.openstreetmap.josm.plugins.treedimensions.TreeDimensionsPlugin"/>
+                <attribute name="Plugin-Name" value="TreeDimensions"/>
+                <attribute name="Plugin-Version" value="${plugin.version}"/>
+                <attribute name="Plugin-Mainversion" value="${josm.mainversion}"/>
+                <attribute name="Plugin-Icon"
+                        value="images/mapmode/treedimensions/tree-broadleaved.svg"/>
+                <attribute name="Plugin-Description"
+                        value="Displays ground-distance circles for tree measurements and allows editing them by just dragging."/>
+                <attribute name="Plugin-Author" value="Yukiro"/>
+                <attribute name="Plugin-Minimum-Java-Version" value="17"/>
+            </manifest>
+        </jar>
+    </target>
+</project>
