@@ -82,6 +82,8 @@ ant clean dist
 The installable plugin is created at `dist\TreeDimensions.jar`. If Ant is not
 on `PATH`, install Apache Ant or use its full path to `ant.bat`.
 
+## Installation
+
 To install a local build, close JOSM and copy `dist\TreeDimensions.jar` into
 your JOSM `plugins` directory. The default Windows directory is
 `%APPDATA%\JOSM\plugins`. Start JOSM and enable **TreeDimensions** under
