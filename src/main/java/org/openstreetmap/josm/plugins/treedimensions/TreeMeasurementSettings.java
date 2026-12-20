@@ -14,6 +14,9 @@ final class TreeMeasurementSettings {
     private static final double DEFAULT_STROKE_WIDTH = 1.5;
     private static final int DEFAULT_SEGMENTS = 64;
     private static final int DEFAULT_PRECISION = 2;
+    private static final int MIN_ZOOM_LEVEL = 10;
+    private static final int MAX_ZOOM_LEVEL = 22;
+    private static final int DEFAULT_MIN_ZOOM_LEVEL = 16;
 
     record Style(
             Color crownColor,
@@ -22,6 +25,7 @@ final class TreeMeasurementSettings {
             float strokeWidth,
             int segments,
             int precision,
+            int minimumZoomLevel,
             boolean showLabels) {
     }
 
@@ -37,19 +41,19 @@ final class TreeMeasurementSettings {
     static void setCrownColor(Color color) {
         Objects.requireNonNull(color, "color");
         Config.getPref().putInt(PREFIX + "crown-color", color.getRGB() & 0xFFFFFF);
-        update(color, null, null, null, null, null, null);
+        update(color, null, null, null, null, null, null, null);
     }
 
     static void setCircumferenceColor(Color color) {
         Objects.requireNonNull(color, "color");
         Config.getPref().putInt(PREFIX + "circumference-color", color.getRGB() & 0xFFFFFF);
-        update(null, color, null, null, null, null, null);
+        update(null, color, null, null, null, null, null, null);
     }
 
     static void setFillAmount(int amount) {
         int value = Math.max(0, Math.min(100, amount));
         Config.getPref().putInt(PREFIX + "fill-amount", value);
-        update(null, null, value, null, null, null, null);
+        update(null, null, value, null, null, null, null, null);
     }
 
     static void setStrokeWidth(float width) {
@@ -57,24 +61,30 @@ final class TreeMeasurementSettings {
                 ? Math.max(1.0f, Math.min(5.0f, width))
                 : (float) DEFAULT_STROKE_WIDTH;
         Config.getPref().putDouble(PREFIX + "stroke-width", value);
-        update(null, null, null, value, null, null, null);
+        update(null, null, null, value, null, null, null, null);
     }
 
     static void setSegments(int segments) {
         int value = Math.max(6, Math.min(96, segments));
         Config.getPref().putInt(PREFIX + "segments", value);
-        update(null, null, null, null, value, null, null);
+        update(null, null, null, null, value, null, null, null);
     }
 
     static void setPrecision(int precision) {
         int value = Math.max(0, Math.min(2, precision));
         Config.getPref().putInt(PREFIX + "precision", value);
-        update(null, null, null, null, null, value, null);
+        update(null, null, null, null, null, value, null, null);
+    }
+
+    static void setMinimumZoomLevel(int zoomLevel) {
+        int value = Math.max(MIN_ZOOM_LEVEL, Math.min(MAX_ZOOM_LEVEL, zoomLevel));
+        Config.getPref().putInt(PREFIX + "minimum-zoom-level", value);
+        update(null, null, null, null, null, null, value, null);
     }
 
     static void setShowLabels(boolean showLabels) {
         Config.getPref().putBoolean(PREFIX + "show-labels", showLabels);
-        update(null, null, null, null, null, null, showLabels);
+        update(null, null, null, null, null, null, null, showLabels);
     }
 
     static void reset() {
@@ -85,6 +95,7 @@ final class TreeMeasurementSettings {
         Config.getPref().putDouble(PREFIX + "stroke-width", DEFAULT_STROKE_WIDTH);
         Config.getPref().putInt(PREFIX + "segments", DEFAULT_SEGMENTS);
         Config.getPref().putInt(PREFIX + "precision", DEFAULT_PRECISION);
+        Config.getPref().putInt(PREFIX + "minimum-zoom-level", DEFAULT_MIN_ZOOM_LEVEL);
         Config.getPref().putBoolean(PREFIX + "show-labels", true);
         style = defaults();
         repaintMap();
@@ -105,6 +116,12 @@ final class TreeMeasurementSettings {
             Logging.warn("Ignoring invalid tree measurement precision preference.");
             precision = DEFAULT_PRECISION;
         }
+        int minimumZoomLevel = Config.getPref().getInt(
+                PREFIX + "minimum-zoom-level", DEFAULT_MIN_ZOOM_LEVEL);
+        if (minimumZoomLevel < MIN_ZOOM_LEVEL || minimumZoomLevel > MAX_ZOOM_LEVEL) {
+            Logging.warn("Ignoring invalid tree measurement minimum zoom level preference.");
+            minimumZoomLevel = DEFAULT_MIN_ZOOM_LEVEL;
+        }
         return new Style(
                 crownColor,
                 circumferenceColor,
@@ -113,6 +130,7 @@ final class TreeMeasurementSettings {
                         ? width : DEFAULT_STROKE_WIDTH)),
                 segments,
                 precision,
+                minimumZoomLevel,
                 Config.getPref().getBoolean(PREFIX + "show-labels", true));
     }
 
@@ -151,6 +169,7 @@ final class TreeMeasurementSettings {
             Float strokeWidth,
             Integer segments,
             Integer precision,
+            Integer minimumZoomLevel,
             Boolean showLabels) {
         Style current = style;
         style = new Style(
@@ -161,6 +180,8 @@ final class TreeMeasurementSettings {
                 strokeWidth == null ? current.strokeWidth() : strokeWidth,
                 segments == null ? current.segments() : segments,
                 precision == null ? current.precision() : precision,
+                minimumZoomLevel == null
+                        ? current.minimumZoomLevel() : minimumZoomLevel,
                 showLabels == null ? current.showLabels() : showLabels);
         repaintMap();
     }
@@ -179,6 +200,7 @@ final class TreeMeasurementSettings {
                 (float) DEFAULT_STROKE_WIDTH,
                 DEFAULT_SEGMENTS,
                 DEFAULT_PRECISION,
+                DEFAULT_MIN_ZOOM_LEVEL,
                 true);
     }
 }

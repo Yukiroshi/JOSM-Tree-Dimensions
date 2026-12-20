@@ -445,6 +445,7 @@ public final class TreeDimensionsPlugin extends Plugin {
         private static final double HIT_TOLERANCE_PIXELS = 8.0;
         private static final double TREE_HIT_TOLERANCE_PIXELS = 20.0;
         private static final double TREE_CENTER_HIT_TOLERANCE_PIXELS = 2.0;
+        private static final double MIN_CIRCLE_DIAMETER_PIXELS = 4.0;
         private static final String CROWN_KEY = "diameter_crown";
         private static final String CIRCUMFERENCE_KEY = "circumference";
         private static final List<String> MEASUREMENT_KEYS = List.of(CROWN_KEY, CIRCUMFERENCE_KEY);
@@ -757,7 +758,11 @@ public final class TreeDimensionsPlugin extends Plugin {
             MeasurementHit bestHit = null;
             double bestDistance = HIT_TOLERANCE_PIXELS;
             double metresPerPixel = mapView.getDist100Pixel() / 100.0;
-            int segments = TreeMeasurementSettings.get().segments();
+            TreeMeasurementSettings.Style style = TreeMeasurementSettings.get();
+            if (zoomLevel(mapView, metresPerPixel) < style.minimumZoomLevel()) {
+                return null;
+            }
+            int segments = style.segments();
             for (Node node : data.getNodes()) {
                 if (!node.isUsable() || !node.isLatLonKnown() || !isTreeNode(node)) {
                     continue;
@@ -773,10 +778,13 @@ public final class TreeDimensionsPlugin extends Plugin {
                     if (!circleMayContainPoint(center, radius, cursor, metresPerPixel)) {
                         continue;
                     }
+                    CircleGeometry geometry =
+                            circleGeometry(node, key, value, mapView, segments);
+                    if (!circleMeetsMinimumSize(geometry)) {
+                        continue;
+                    }
                     double distance = distanceToCircle(
-                            cursor,
-                            circleGeometry(node, key, value, mapView, segments),
-                            preciseCenter);
+                            cursor, geometry, preciseCenter);
                     if (distance <= bestDistance) {
                         bestDistance = distance;
                         bestHit = new MeasurementHit(node, key, value);
@@ -803,6 +811,9 @@ public final class TreeDimensionsPlugin extends Plugin {
                 TreeMeasurementSettings.Style style = TreeMeasurementSettings.get();
                 double metresPerPixel = mv.getDist100Pixel() / 100.0;
                 if (data != null) {
+                    if (zoomLevel(mv, metresPerPixel) < style.minimumZoomLevel()) {
+                        return;
+                    }
                     for (Node node : data.getNodes()) {
                         if (!node.isUsable() || !node.isLatLonKnown() || !isTreeNode(node)) {
                             continue;
@@ -870,6 +881,9 @@ public final class TreeDimensionsPlugin extends Plugin {
                 TreeMeasurementSettings.Style style) {
             CircleGeometry geometry = circleGeometry(node, key, value, mv, style.segments());
             Rectangle bounds = geometry.bounds();
+            if (!circleMeetsMinimumSize(geometry)) {
+                return;
+            }
             double padding = Math.ceil(style.strokeWidth()) + 1;
             Rectangle2D screenBounds = new Rectangle2D.Double(
                     center.getX() + bounds.x - padding,
@@ -925,6 +939,23 @@ public final class TreeDimensionsPlugin extends Plugin {
 
         private static double circleRadius(String key, double value) {
             return CIRCUMFERENCE_KEY.equals(key) ? value / (2.0 * Math.PI) : value / 2.0;
+        }
+
+        private static boolean circleMeetsMinimumSize(CircleGeometry geometry) {
+            Rectangle bounds = geometry.bounds();
+            return Math.max(bounds.width, bounds.height) >= MIN_CIRCLE_DIAMETER_PIXELS;
+        }
+
+        private static double zoomLevel(MapView mapView, double metresPerPixel) {
+            if (!Double.isFinite(metresPerPixel) || metresPerPixel <= 0) {
+                return Double.NEGATIVE_INFINITY;
+            }
+            double latitude = mapView.getLatLon(
+                    mapView.getWidth() / 2, mapView.getHeight() / 2).lat();
+            double latitudeScale = Math.max(
+                    0.01, Math.cos(Math.toRadians(latitude)));
+            double metresPerPixelAtZoomZero = 156543.03392 * latitudeScale;
+            return Math.log(metresPerPixelAtZoomZero / metresPerPixel) / Math.log(2.0);
         }
 
         private static boolean circleMayBeVisible(

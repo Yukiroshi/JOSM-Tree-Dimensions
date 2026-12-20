@@ -46,8 +46,11 @@ appear elliptical.
 The compact, non-scrollable **Edit** and **Appearance** tabs provide map
 controls and persistent options for measurement precision (0, 1, or 2 decimal
 places), crown and circumference colors, fill opacity (0 for outline only, 100
-for fully opaque), outline width, circle detail (6–96 points), and value labels
-for selected or edited trees. Labels are centered
+for fully opaque), outline width, circle detail (6–96 points), a minimum
+display zoom (default 16), and value labels for selected or edited trees.
+Higher minimum zoom values hide circles until the map is zoomed in further;
+circles smaller than 4 screen pixels are also hidden until they become visible
+at a closer zoom. Labels are centered
 above the crown circle and below the circumference circle. Use **Reset** to
 restore appearance defaults. Existing measurements display their stored value
 at full precision; the precision setting applies to values being edited and

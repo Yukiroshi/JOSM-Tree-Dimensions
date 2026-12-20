@@ -58,6 +58,8 @@ final class TreeMeasurementsDialog extends ToggleDialog {
     private JSlider widthControl;
     private JSlider detailControl;
     private JLabel detailValue;
+    private JSlider minimumZoomControl;
+    private JLabel minimumZoomValue;
     private JCheckBox labelsControl;
     private boolean destroyed;
 
@@ -298,6 +300,26 @@ final class TreeMeasurementsDialog extends ToggleDialog {
         detailPanel.add(detailValue);
         panel.add(detailPanel);
 
+        panel.add(new JLabel("Minimum zoom"));
+        minimumZoomControl = new JSlider(10, 22, style.minimumZoomLevel());
+        minimumZoomControl.setPreferredSize(new java.awt.Dimension(110, 24));
+        minimumZoomControl.setMajorTickSpacing(2);
+        minimumZoomControl.setPaintTicks(true);
+        minimumZoomValue = new JLabel("Zoom " + style.minimumZoomLevel());
+        minimumZoomControl.setToolTipText(
+                "Circles appear at this approximate map zoom level or closer");
+        minimumZoomControl.addChangeListener(e -> {
+            int value = minimumZoomControl.getValue();
+            minimumZoomValue.setText("Zoom " + value);
+            if (!updatingAppearanceControls) {
+                TreeMeasurementSettings.setMinimumZoomLevel(value);
+            }
+        });
+        JPanel minimumZoomPanel = new JPanel(new GridLayout(0, 1));
+        minimumZoomPanel.add(minimumZoomControl);
+        minimumZoomPanel.add(minimumZoomValue);
+        panel.add(minimumZoomPanel);
+
         panel.add(new JLabel("Value labels"));
         labelsControl = new JCheckBox("Selected / edited", style.showLabels());
         labelsControl.addActionListener(
@@ -353,6 +375,8 @@ final class TreeMeasurementsDialog extends ToggleDialog {
             widthControl.setValue(Math.round(style.strokeWidth() * 10));
             detailControl.setValue(style.segments());
             detailValue.setText(style.segments() + " points");
+            minimumZoomControl.setValue(style.minimumZoomLevel());
+            minimumZoomValue.setText("Zoom " + style.minimumZoomLevel());
             precisionControl.setSelectedItem(style.precision());
             labelsControl.setSelected(style.showLabels());
         } finally {
