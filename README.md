@@ -3,6 +3,8 @@
 TreeDimensions is a JOSM plugin that displays and edits tree crown diameter and
 trunk circumference as ground-distance circles.
 
+https://github.com/user-attachments/assets/68e480f3-ffd0-44c4-b9f5-4e04eea7d7af
+
 ## Use
 
 1. Show the overlay using **Tools > Toggle tree measurements** or the
