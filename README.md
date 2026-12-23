@@ -54,7 +54,9 @@ at a closer zoom. Labels are centered
 above the crown circle and below the circumference circle. Use **Reset** to
 restore appearance defaults. Existing measurements display their stored value
 at full precision; the precision setting applies to values being edited and
-saved.
+saved. The plugin also remembers the selected measurement type, overlay
+visibility, selected sidebar tab, Auto setting, and appearance options between
+JOSM sessions. Active editing is intentionally not restored on startup.
 
 ## Build
 

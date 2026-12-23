@@ -25,12 +25,14 @@ import javax.swing.SwingConstants;
 import javax.swing.border.TitledBorder;
 
 import org.openstreetmap.josm.gui.dialogs.ToggleDialog;
+import org.openstreetmap.josm.spi.preferences.Config;
 import org.openstreetmap.josm.tools.ImageProvider;
 import org.openstreetmap.josm.tools.ImageProvider.ImageSizes;
 import org.openstreetmap.josm.tools.Shortcut;
 
 @SuppressWarnings("serial")
 final class TreeMeasurementsDialog extends ToggleDialog {
+    private static final String SELECTED_TAB_PREF = "treedimensions.sidebar-selected-tab";
     private static final Icon TREE_ICON = ImageProvider.get(
             "mapmode", "treedimensions/tree-broadleaved", ImageSizes.MENU);
     private static final Icon CROWN_ICON = ImageProvider.get(
@@ -95,6 +97,10 @@ final class TreeMeasurementsDialog extends ToggleDialog {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Edit", CROWN_ICON, editTab);
         tabs.addTab("Appearance", createAppearancePanel());
+        int selectedTab = Config.getPref().getInt(SELECTED_TAB_PREF, 0);
+        tabs.setSelectedIndex(Math.max(0, Math.min(tabs.getTabCount() - 1, selectedTab)));
+        tabs.addChangeListener(e ->
+                Config.getPref().putInt(SELECTED_TAB_PREF, tabs.getSelectedIndex()));
         createLayout(tabs, false, List.of());
     }
 

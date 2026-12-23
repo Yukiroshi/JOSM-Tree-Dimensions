@@ -62,6 +62,8 @@ import org.openstreetmap.josm.tools.Shortcut;
  */
 public final class TreeDimensionsPlugin extends Plugin {
     private static final String AUTO_TARGETING_PREF = "treedimensions.auto-targeting";
+    private static final String OVERLAY_VISIBLE_PREF = "treedimensions.overlay-visible";
+    private static final String MEASUREMENT_TYPE_PREF = "treedimensions.measurement-type";
     private static final Icon TREE_MENU_ICON = ImageProvider.get(
             "mapmode", "treedimensions/tree-broadleaved", ImageSizes.MENU);
     private static final Icon CROWN_MENU_ICON = ImageProvider.get(
@@ -87,6 +89,8 @@ public final class TreeDimensionsPlugin extends Plugin {
 
         JMenu toolsMenu = MainApplication.getMenu().toolsMenu;
         autoTargetingEnabled = Config.getPref().getBoolean(AUTO_TARGETING_PREF, true);
+        preferredMeasurementKey = validMeasurementKey(Config.getPref().get(
+                MEASUREMENT_TYPE_PREF, TreeOverlay.CROWN_KEY));
         autoTargetingItem = new JCheckBoxMenuItem(
                 "Auto-select existing measurement", autoTargetingEnabled);
         autoTargetingItem.setIcon(TREE_MENU_ICON);
@@ -138,6 +142,8 @@ public final class TreeDimensionsPlugin extends Plugin {
                 toggleMeasurementType();
             }
         };
+        measurementTypeAction.putValue(
+                Action.SMALL_ICON, measurementMenuIcon(preferredMeasurementKey));
         MainApplication.registerActionShortcut(measurementTypeAction, measurementTypeShortcut);
         measurementTypeShortcut.setTooltip(
                 measurementTypeAction, "Toggle the measurement type used when adding a value");
@@ -179,6 +185,9 @@ public final class TreeDimensionsPlugin extends Plugin {
             newFrame.addToggleDialog(measurementsDialog);
             newFrame.addMapMode(new IconToggleButton(editingMode));
             installMeasurementIndicator(newFrame);
+            if (Config.getPref().getBoolean(OVERLAY_VISIBLE_PREF, false)) {
+                toggleOverlay();
+            }
         }
     }
 
@@ -229,6 +238,7 @@ public final class TreeDimensionsPlugin extends Plugin {
             stopMeasurementEdit();
             overlay.mapView.removeTemporaryLayer(overlay);
             overlayVisible = false;
+            Config.getPref().putBoolean(OVERLAY_VISIBLE_PREF, false);
             if (measurementsDialog != null) {
                 measurementsDialog.setOverlayEnabled(false);
             }
@@ -243,6 +253,7 @@ public final class TreeDimensionsPlugin extends Plugin {
             return;
         }
         overlayVisible = true;
+        Config.getPref().putBoolean(OVERLAY_VISIBLE_PREF, true);
         if (measurementsDialog != null) {
             measurementsDialog.setOverlayEnabled(true);
         }
@@ -280,18 +291,25 @@ public final class TreeDimensionsPlugin extends Plugin {
     }
 
     private void selectMeasurement(String key) {
-        preferredMeasurementKey = key;
-        measurementTypeAction.putValue(Action.SMALL_ICON, measurementMenuIcon(key));
+        preferredMeasurementKey = validMeasurementKey(key);
+        Config.getPref().put(MEASUREMENT_TYPE_PREF, preferredMeasurementKey);
+        measurementTypeAction.putValue(
+                Action.SMALL_ICON, measurementMenuIcon(preferredMeasurementKey));
         if (overlay != null) {
-            overlay.setMeasurementSelection(key);
+            overlay.setMeasurementSelection(preferredMeasurementKey);
         }
         if (measurementsDialog != null) {
-            measurementsDialog.setMeasurementSelection(key);
+            measurementsDialog.setMeasurementSelection(preferredMeasurementKey);
         }
         updateMeasurementIndicator();
         if (editingMode != null && !editingMode.isActive()) {
             startMeasurementEdit();
         }
+    }
+
+    private static String validMeasurementKey(String key) {
+        return TreeOverlay.CIRCUMFERENCE_KEY.equals(key)
+                ? TreeOverlay.CIRCUMFERENCE_KEY : TreeOverlay.CROWN_KEY;
     }
 
     private static Icon measurementMenuIcon(String key) {
